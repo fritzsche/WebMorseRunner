@@ -90,7 +90,7 @@ export class Calls {
 
     get_random() {
         let random = this.get_random_int(0, this.calls.length - 1)
-        let call = this.calls[random]       
+        let call = this.calls[random]
         return call
     }
 }
