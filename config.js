@@ -121,6 +121,11 @@ export class Config {
             let conf = JSON.parse(config_str)
             if (conf) {
                 this._config = Object.assign({}, this._config, conf)
+                if (!this._config.contest || typeof this._config.contest !== 'object') {
+                    this._config.contest = {}
+                }
+                this._config.active_contest = ContestDefinition.getContest(this._config.contest_id)
+                this._config.runmode = ContestDefinition.getRunMode(this._config.contest_id)
                 this._callback(this._config)
             }
         }

@@ -1,5 +1,6 @@
 import { AudioMessage, DEFAULT, RunMode, StationMessage } from "./defaults.js"
 import { Log } from "./log.js"
+import { normalizeZone, resolveCallsign } from "./dxcc.js"
 
 const exchangeId = {
     nr: 'nr',
@@ -49,6 +50,14 @@ const Exchange = {
         length: 6,
         log: "LOC",
         uppercase: true
+    },
+    ZONE: {
+        id: exchangeId.exchange1,
+        text: 'Zone',
+        length: 2,
+        log: "Zone",
+        numeric: true,
+        zone: true
     }
 }
 
@@ -81,6 +90,10 @@ const iaruKey = Object.assign({}, stdKey, {
     F2: { label: "<Exch>", send: StationMessage.NR },
 })
 
+const cqwwKey = Object.assign({}, stdKey, {
+    F2: { label: "<Zone>", send: StationMessage.NR },
+})
+
 
 const contest_def = [
     {
@@ -103,6 +116,19 @@ const contest_def = [
         runmode: RunMode.Pileup,
         exchange: [Exchange.RST, Exchange.NR],
         key: stdKey,
+    },
+    {
+        id: 'cqww',
+        name: "CQ WW DX",
+        runmode: RunMode.Pileup,
+        exchange: [Exchange.RST, Exchange.ZONE],
+        exchange_msg: '<rst> <1>',
+        key: cqwwKey,
+        my_exchange: 'My Zone',
+        contest_messages: {
+            CQ: 'CQ <my> TEST',
+            NrQm: 'ZN?',
+        }
     },
     {
         id: 'hst',
@@ -195,7 +221,7 @@ export class ContestDefinition {
     static getContest(id) {
         if (!id) return this.getContest('single')
         const contest = contest_def.find(e => e.id === id)
-        if (!id) return this.getContest('single')
+        if (!contest) return this.getContest('single')
         return contest
     }
 
@@ -206,6 +232,9 @@ export class ContestDefinition {
         this.updateFunctionKeys()
         this.updateExchangeFields()
 
+        const contestMap = this._config.contest || {}
+        const contestCfg = contestMap[this._contest.id] || {}
+
         if (this._contest.my_exchange) {
             const exchange1_label = this._contest.my_exchange
             const div_myexchange1 = document.querySelector("#myexchange1")
@@ -213,9 +242,19 @@ export class ContestDefinition {
             const label_myexchange1 = document.querySelector("#myexchange1 label")
             label_myexchange1.innerText = exchange1_label
             const input_myexchange1 = document.querySelector("#myexchange1 input")
-            if (!this._config.contest[this._contest.id].exchange1)
-                input_myexchange1.value = ''
-            else input_myexchange1.value = this._config.contest[this._contest.id].exchange1
+            let val1 = contestCfg.exchange1 || ''
+            if (this._contest.id === 'cqww') {
+                input_myexchange1.placeholder = '01-40'
+                if (!val1) {
+                    val1 = resolveCallsign(this._config.my_call).zone
+                    if (!this._config.contest) this._config.contest = {}
+                    if (!this._config.contest[this._contest.id]) this._config.contest[this._contest.id] = {}
+                    this._config.contest[this._contest.id].exchange1 = val1
+                }
+            } else {
+                input_myexchange1.placeholder = ''
+            }
+            input_myexchange1.value = val1
         } else {
             const div_myexchange1 = document.querySelector("#myexchange1")
             div_myexchange1.classList.add("hidden")
@@ -228,9 +267,7 @@ export class ContestDefinition {
             const label_myexchange2 = document.querySelector("#myexchange2 label")
             label_myexchange2.innerText = exchange2_label
             const input_myexchange2 = document.querySelector("#myexchange2 input")
-            if (!this._config.contest[this._contest.id].exchange2)
-                input_myexchange2.value = ''
-            else input_myexchange2.value = this._config.contest[this._contest.id].exchange2
+            input_myexchange2.value = contestCfg.exchange2 || ''
         } else {
             const div_myexchange2 = document.querySelector("#myexchange2")
             div_myexchange2.classList.add("hidden")
@@ -385,6 +422,10 @@ export class ContestDefinition {
                     let my_exchange_dom = document.getElementById(exchangeId.exchange1)
 
                     let exchange = my_exchange_dom.value.trim().toUpperCase()
+                    if (ex.zone) {
+                        const norm = normalizeZone(exchange)
+                        if (norm) exchange = norm
+                    }
                     result.push(exchange)
                     break
                 case exchangeId.exchange2:
@@ -417,7 +458,11 @@ export class ContestDefinition {
                     break
                 case exchangeId.exchange1:
                     const my_exchange_dom = document.getElementById("my_exchange1")
-                    let exchange = my_exchange_dom.value
+                    let exchange = my_exchange_dom.value.trim()
+                    if (ex.zone) {
+                        const myCall = document.getElementById("my_call")?.value || ''
+                        exchange = normalizeZone(exchange) || resolveCallsign(myCall).zone
+                    }
                     result.push(exchange)
                     break
                 case exchangeId.exchange2:
@@ -434,6 +479,12 @@ export class ContestDefinition {
         let result = Log.Check.OK
         for (let i = 0; i < this._contest.exchange.length; i++) {
             const ex = this._contest.exchange[i]
+            if (ex.zone) {
+                const hisZone = normalizeZone(his[i])
+                const myZone = normalizeZone(my[i])
+                if (!hisZone || !myZone || hisZone !== myZone) result = ex.log
+                continue
+            }
             const his_ex = his[i].trim().toLowerCase()
             const my_ex = my[i].trim().toLowerCase()
             if (his_ex !== my_ex) result = ex.log

@@ -4,6 +4,7 @@ import { DxOperator } from "./dxoperator.js"
 import * as random from './random.js'
 import { Tst } from "./contest.js"
 import { Qsb } from "./qsb.js"
+import { normalizeZone, resolveCallsign } from "./dxcc.js"
 
 
 export class DxStation extends Station {
@@ -20,6 +21,11 @@ export class DxStation extends Station {
 
     if (call[1]) this.exchange1 = call[1]
     if (call[2]) this.exchange2 = call[2]
+
+    if (Tst._conf && Tst._conf.active_contest && Tst._conf.active_contest.id === 'cqww') {
+      this._useZoneCutNumbers = true
+      this.exchange1 = normalizeZone(call[1]) || resolveCallsign(this.MyCall).zone
+    }
 
     if (DEFAULT.QSB || DEFAULT.FLUTTER) {
       this.Qsb = new Qsb()

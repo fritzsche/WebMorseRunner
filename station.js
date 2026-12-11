@@ -1,5 +1,6 @@
 import { Keyer } from "./keyer.js"
 import { DEFAULT, RunMode, StationMessage, AudioMessage } from "./defaults.js"
+import { normalizeZone } from "./dxcc.js"
 
 let _Contest = null
 let _Tst = null
@@ -22,7 +23,7 @@ export class Station {
         Sending: 4
     }
 
-    static Messages = {
+    static DefaultMessages = Object.freeze({
         CQ: 'CQ <my> TEST',
         NR: '<#>',
         TU: 'TU',
@@ -43,7 +44,9 @@ export class Station {
         Qrl2: 'QRL?   QRL?',
         Qsy: '<his>  QSY QSY',
         Agn: 'AGN',
-    }
+    })
+
+    static Messages = { ...Station.DefaultMessages }
 
     // Events
     static Event = {
@@ -175,7 +178,8 @@ export class Station {
 
     composeExchange() {
         const contest = new _Contest()
-        const exchange = contest._conf.active_contest.exchange_msg
+        const activeContest = contest._conf && contest._conf.active_contest
+        const exchange = activeContest && activeContest.exchange_msg
 
         if (!exchange || exchange === '<rst><nr>') return Station.NrAsText(this.RST, this.NR)
         let result = exchange
@@ -183,7 +187,12 @@ export class Station {
         const nr_txt = Station.NrAsText(undefined, this.NR)
         result = result.replaceAll('<rst>', rst_txt)
         result = result.replaceAll('<nr>', nr_txt)
-        if (this.exchange1) result = result.replaceAll('<1>', this.exchange1)
+        if (this.exchange1) {
+            const ex1 = (activeContest && activeContest.id === 'cqww')
+                ? Station.ZoneAsText(this.exchange1, this._useZoneCutNumbers === true)
+                : this.exchange1
+            result = result.replaceAll('<1>', ex1)
+        }
         if (this.exchange2) result = result.replaceAll('<2>', this.exchange2)
         return result
     }
@@ -202,7 +211,11 @@ export class Station {
                     result.push(String(this.NR).padStart(this.NR > 999 ? 4 : 3, '0'))
                     break
                 case 'exchange1':
-                    result.push(this.exchange1)
+                    if (ex.zone) {
+                        result.push(normalizeZone(this.exchange1) || this.exchange1)
+                    } else {
+                        result.push(this.exchange1)
+                    }
                     break
                 case 'exchange2':
                     result.push(this.exchange2)
@@ -242,6 +255,22 @@ export class Station {
         let rst_str = rst.toString().padStart(3, '0')
         let result = `${rst_str}`
         result = result.replaceAll('599', '5NN')
+        return result
+    }
+
+    static ZoneAsText(zone, cutNumbers = true) {
+        const norm = normalizeZone(zone)
+        if (!norm) return String(zone ?? '')
+        if (!cutNumbers) return norm
+        let result = norm
+        if (Math.random() < 0.4) {
+            result = result.replaceAll('0', 'O')
+        } else if (Math.random() < 0.97) {
+            result = result.replaceAll('0', 'T')
+        }
+        if (Math.random() < 0.97) {
+            result = result.replaceAll('9', 'N')
+        }
         return result
     }
 
