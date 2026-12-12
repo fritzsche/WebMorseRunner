@@ -234,8 +234,13 @@ export class DxOperator {
             }
         }
 
-        if (!DEFAULT.LIDS && AMsg.includes(StationMessage.Garbage))
-            this.State = OperatorState.NeedPrevEnd
+        // Garbage: the DX did not copy anything. The state must not be reset to
+        // NeedPrevEnd here: that state is absorbing (it neither decays the patience
+        // nor schedules a timeout), so the station would be stranded in the pile-up
+        // forever - it is neither Done nor Failed, so it is never filtered out and it
+        // blocks a new DX from being created. Leaving the state untouched lets the
+        // patience below run out, so the DX retries a few times and then gives up
+        // (OperatorState.Failed).
 
 
         if (this.State !== OperatorState.NeedPrevEnd) this._DecPatience()

@@ -531,7 +531,7 @@ export class View {
         this.stopTX()
         this.pileupStations = 0
 
-        this.log.wipe()
+        this.log.wipe(this._config._config.contest_id)
         new Transcript().clear()
         this.toggleRunButton()
         this._update_info()

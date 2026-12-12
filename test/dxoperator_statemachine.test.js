@@ -149,3 +149,49 @@ test('DxOperator: patience exhaustion sets state to Failed', () => {
     op._DecPatience()
     assert.strictEqual(op.State, OperatorState.Failed)
 })
+
+// ── Regression: garbage must not strand the DX ────────────────────────────────
+// NeedPrevEnd is an absorbing state: GetSendDelay() returns NEVER for it, so the
+// station never gets another Station.Event.Timeout, and it is neither Done nor
+// Failed, so it is never filtered out of Contest.Stations. A DX parked there
+// stays in the pile-up forever and blocks a new DX from being created.
+//
+// The branch under test reset the state to NeedPrevEnd when the DX heard
+// garbage, which stranded the station: the contest went silent after an aborted
+// transmission (ESC) and never recovered.
+
+test('regression: garbage does not park the operator in NeedPrevEnd', () => {
+    DEFAULT.LIDS = false
+    const op = new DxOperator('W1AW')
+    op._SetState(OperatorState.NeedQso)
+    op.Patience = 5
+
+    op.MsgReceived([StationMessage.Garbage])
+
+    assert.notStrictEqual(op.State, OperatorState.NeedPrevEnd,
+        'garbage must not move the operator into the absorbing NeedPrevEnd state')
+})
+
+test('regression: garbage leaves the operator with a finite send delay', () => {
+    DEFAULT.LIDS = false
+    const op = new DxOperator('W1AW')
+    op._SetState(OperatorState.NeedQso)
+    op.Patience = 5
+
+    op.MsgReceived([StationMessage.Garbage])
+
+    assert.notStrictEqual(op.GetSendDelay(), Number.MAX_SAFE_INTEGER,
+        'the send delay must stay finite, otherwise the DX never times out and is never removed')
+})
+
+test('regression: patience decays after garbage so the DX eventually gives up', () => {
+    DEFAULT.LIDS = false
+    const op = new DxOperator('W1AW')
+    op._SetState(OperatorState.NeedQso)
+    op.Patience = 1
+
+    op.MsgReceived([StationMessage.Garbage])
+
+    assert.strictEqual(op.State, OperatorState.Failed,
+        'the DX must be able to give up (Failed) after repeated garbage')
+})

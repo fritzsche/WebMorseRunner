@@ -149,6 +149,44 @@ test('DxStation: operator state is NeedPrevEnd after construction', () => {
     assert.strictEqual(stn.Oper.State, OperatorState.NeedPrevEnd)
 })
 
+// ── Regression: SendMsg(None) must not throw ─────────────────────────────────
+// Station.SendMsg() used to do `this._State = State.Listening`. `State` is not
+// a bare identifier in station.js (the enum is Station.State) and `_State` is
+// not a property of Station, so this threw
+// "ReferenceError: State is not defined". The line is reached from
+// DxStation.ProcessEvent(Station.Event.Timeout), which calls
+// SendMsg(Oper.GetReply()) - and GetReply() returns StationMessage.None for the
+// NeedPrevEnd / Done / Failed states. Inside the AudioWorklet that kills the
+// audio processing.
+
+test('regression: Station.SendMsg(None) does not throw', () => {
+    const stn = new Station()
+    stn.State = Station.State.Sending
+    assert.doesNotThrow(() => stn.SendMsg(StationMessage.None))
+})
+
+test('regression: Station.SendMsg(None) sets the state to Listening', () => {
+    const stn = new Station()
+    stn.State = Station.State.Sending
+    stn.SendMsg(StationMessage.None)
+    assert.strictEqual(stn.State, Station.State.Listening)
+})
+
+test('regression: DxStation timeout handling does not throw', () => {
+    // NeedPrevEnd makes GetReply() return None, which is passed to SendMsg().
+    const stn = new DxStation(['W1AW'])
+    stn.Oper.State = OperatorState.NeedPrevEnd
+    stn.State = Station.State.PreparingToSend
+    assert.doesNotThrow(() => stn.ProcessEvent(Station.Event.Timeout))
+})
+
+test('regression: DxStation timeout with a failed operator does not throw', () => {
+    const stn = new DxStation(['W1AW'])
+    stn.Oper.State = OperatorState.Failed
+    stn.State = Station.State.PreparingToSend
+    assert.doesNotThrow(() => stn.ProcessEvent(Station.Event.Timeout))
+})
+
 // ── QrmStation ────────────────────────────────────────────────────────────────
 
 test('QrmStation: constructs with a call', () => {

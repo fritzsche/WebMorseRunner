@@ -92,7 +92,7 @@ export class Station {
         this.getExchange()
         if (!this._Envelope) this._Msg = new Array()
         if (AMsg === StationMessage.None) {
-            this._State = State.Listening
+            this.State = Station.State.Listening
             return
         }
         this._Msg.push(AMsg)
