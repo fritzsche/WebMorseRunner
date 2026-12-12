@@ -241,6 +241,8 @@ The **⏺ Rec** button is always available in the Contest panel. It operates ind
 The output is an uncompressed PCM WAV file (11,025 Hz, 16-bit mono) named `morse_<CALL>_<DATE>_<TIME>Z.wav`. At this sample rate the audio is well suited for CW tones and the file size is approximately 1.3 MB per minute. Recording is capped at 90 minutes per session (≈ 119 MB).
 
 ## Version
+* **0.20-beta** (2026-12-12)
+  * New **CQ WW DX** contest mode (CW) for the Single-Band CQ World Wide DX Contest. The exchange is RST (`599` / `5NN`) and CQ Zone (`01`–`40`); your own zone is prefilled from your call sign and can be edited in the **My Zone** field (useful for multi-zone countries like the US, Canada, and Russia). DX stations resolve their zone, DXCC country and continent from their call sign (portable and multi-zone call areas included), so the mode works with the built-in `calls.txt` without any upload. Official single-band scoring is applied: 0 points for same-country QSOs (still credited for Zone and Country multipliers), 1 point for the same continent (2 points between different countries within North America), 3 points for different continents, with total score `Points × (Zones + Countries)`. DUP handling and dedicated Zones / Ctry rows were added to the score table. ESM, F2 `<Zone>`, `ZN?` and ESC abort work as expected. Thanks to Joseph (joewww) for the pull request.
 * **0.19.2-beta** (2026-12-12)
   * Bugfix: various bug fixes.
 * **0.19.1-beta** (2026-08-19)
