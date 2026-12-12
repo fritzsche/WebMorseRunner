@@ -10,6 +10,7 @@ import * as random from "./random.js"
 import { MyStation } from "./mystation.js"
 import { QrnStation } from "./qrnstation.js"
 import { QrmStation } from "./qrmstation.js"
+import { normalizeZone, resolveCallsign } from "./dxcc.js"
 
 export class Contest {
     constructor() {
@@ -92,8 +93,11 @@ export class Contest {
 
         // MyExchange
         if (conf.contest_id) {
-            const contest_data = conf.contest[conf.contest_id]
-            if (contest_data) {
+            const contest_data = conf.contest && conf.contest[conf.contest_id]
+            if (conf.contest_id === 'cqww') {
+                const rawZone = contest_data && contest_data.exchange1
+                this._MyStation.exchange1 = normalizeZone(rawZone) || resolveCallsign(DEFAULT.CALL).zone
+            } else if (contest_data) {
                 const exchange1 = contest_data.exchange1
                 if (exchange1) this._MyStation.exchange1 = exchange1
                 const exchange2 = contest_data.exchange2
@@ -104,7 +108,10 @@ export class Contest {
         // Contest specific messages
         const active_contest = conf.active_contest
 
-        if (active_contest) Station.Messages = { ...Station.Messages, ...active_contest.contest_messages }
+        Station.Messages = {
+            ...Station.DefaultMessages,
+            ...(active_contest && active_contest.contest_messages ? active_contest.contest_messages : {}),
+        }
 
         // WPM
         const wpm = Number(conf.wpm)

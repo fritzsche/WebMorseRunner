@@ -26,6 +26,7 @@ This project is new and independent of Alex project. The original Morse Runner t
     * Single Call
     * Pileup
     * WPX Contest
+    * CQ WW DX (CW)
     * DARC CW Ausbildungscontest (CWA)
     * A1CLUB AWT
     * CWOps CWT
@@ -127,6 +128,7 @@ Web Morse Runner supports the following contest modes:
 * **Single Call** Always one station is calling to you. No pileup and you not need to call CQ.
 * **Pileup** In this station you need to call CQ first before stations will reply. The parameter *Activity* will determine how many stations will answer in average. The number of stations calling you will be displayed over the running clock.
 * **WPX Contest** Similar to the Pile-Up mode, but the number of stations in the Pile-up is not displayed. The usage of Band Condition (QRM/QSB etc.) is not enforced.
+* **CQ WW DX** Single-band CQ World Wide DX Contest (CW). Exchange is RST (`599` / `5NN`) and CQ Zone (`01`–`40`). Set your own zone in the **My Zone** field (prefilled automatically from your call sign, editable for multi-zone countries such as the US, Canada, or Russia). Works directly with the built-in `calls.txt` using prefix-to-DXCC/Continent/Zone resolution; both 1-digit and 2-digit zone entries (e.g. `5` and `05`) are accepted. Official single-band scoring is applied: 0 points for same-country QSOs (still credited for Zone and Country multipliers), 1 point for same continent (2 points between different countries within North America), 3 points for different continents, with total score `Points × (Zones + Countries)`.
 * **HST** (HST = High Speed Traffic) Stations call quickly one after another. The parameter *Activity* determines how many stations will appear. You log each QSO using ESM.
 * **DARC CWA** (EXPERIMENTAL) Exchange is DOK. You need to [upload](#upload-calls) calls with file [DL-All_DOK.txt](https://raw.githubusercontent.com/fritzsche/WebMorseRunner/refs/heads/main/Example_Calls/DL-All_DOK.txt) that contain necessary DOK information for stations. Notice the points are still calculated by prefix not DOK, this might be later updated.
 * **AWT** (EXPERIMENTAL) Exchange is the name. You need to [upload](#upload-calls) [AWT.txt](https://raw.githubusercontent.com/fritzsche/WebMorseRunner/refs/heads/main/Example_Calls/AWT.txt) that contain necessary example calls with names. The point calculation is still bases on prefix. This might be later added.

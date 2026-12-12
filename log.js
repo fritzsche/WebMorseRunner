@@ -1,6 +1,7 @@
 import { ContestDefinition } from "./contest-definition.js"
 import { RunMode } from "./defaults.js"
 import { Keyer } from "./keyer.js"
+import { CqwwScorer } from "./dxcc.js"
 
 export class Log {
 
@@ -8,6 +9,7 @@ export class Log {
         NIL: "Nil",
         NR: 'NR',
         NAME: 'NAME',
+        ZONE: 'Zone',
         RST: 'Rst',
         DUP: 'DUP',
         OK: ''
@@ -30,6 +32,15 @@ export class Log {
         "Recv&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;",
         "Send&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;",
         "Score&nbsp;",
+        "Chk&nbsp;",
+    ]
+
+    static cqww_log_header = [
+        "UTC&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;",
+        "Call&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;",
+        "Recv&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;",
+        "Send&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;",
+        "Ctry/Pt&nbsp;",
         "Chk&nbsp;",
     ]
 
@@ -85,12 +96,12 @@ export class Log {
         this.HstVerifiedScore = 0
     }
 
-    wipe() {
+    wipe(contestId, myCall, myZone) {
 
-        //       this.runmode = this._contestDefinition._contest.runmode
-        this.runmode = ContestDefinition.getRunMode()
-
-
+        const activeId = contestId || (this._contestDefinition._contest && this._contestDefinition._contest.id) || 'single'
+        this.contestId = activeId
+        this.runmode = ContestDefinition.getRunMode(activeId)
+        this.cqwwScorer = (this.contestId === 'cqww') ? new CqwwScorer(myCall, myZone) : null
 
         this.data = []
         let table = document.querySelector('#log table')
@@ -99,6 +110,7 @@ export class Log {
 
         let headers = Log.std_log_header
         if (this.runmode === RunMode.Hst) headers = Log.hst_log_header
+        else if (this.contestId === 'cqww') headers = Log.cqww_log_header
         let header_items = ""
         headers.forEach(e => { header_items += `<th>${e}</th>` })
         table_hdr.innerHTML = header_items
@@ -118,7 +130,6 @@ export class Log {
 
         this.Calls.add(call)
         this.Prefix.add(prefix)
-        this.updateScore()
         complete_qso.Check = Log.Check.NIL
         complete_qso.SendRST = '599'
         complete_qso.SendNr = String(this.NR).padStart(this.NR > 999 ? 4 : 3, '0')
@@ -127,7 +138,14 @@ export class Log {
         const myexchange = this._contestDefinition.getMyExchange()
         complete_qso.SendExchange = myexchange
 
-        if (this.runmode === RunMode.Hst) {
+        if (this.contestId === 'cqww' && this.cqwwScorer) {
+            const res = this.cqwwScorer.logRaw(call, complete_qso.RecvExchange[1])
+            complete_qso.IsDup = res.isDup
+            complete_qso.Dxcc = res.dxcc
+            complete_qso.QsoPts = res.qsoPts
+            complete_qso.Check = res.isDup ? Log.Check.DUP : Log.Check.NIL
+            complete_qso.Pref = `${res.dxcc} (${res.qsoPts})`
+        } else if (this.runmode === RunMode.Hst) {
             const score = Log.callToScore(complete_qso.Call)
             complete_qso.Pref = score
             this.HstRawScore += score
@@ -135,13 +153,9 @@ export class Log {
             complete_qso.Pref = prefix
         }
         this.NR++
-        let log = document.getElementById("log")
         this.data.push(complete_qso)
         this.addTable(complete_qso)
-
-        if (this.runmode === RunMode.Hst) {
-            this.updateScore()
-        }
+        this.updateScore()
 
     }
 
@@ -161,6 +175,10 @@ export class Log {
             if (this.runmode === RunMode.Hst) {
                 const confPoint = parseInt(log_qso.Pref)
                 this.HstVerifiedScore += confPoint
+            } else if (this.contestId === 'cqww' && this.cqwwScorer) {
+                const confZone = (log_qso.Exchange && log_qso.Exchange[1]) ||
+                    (log_qso.RecvExchange && log_qso.RecvExchange[1])
+                this.cqwwScorer.confirmQso(log_qso.Call, confZone, log_qso.QsoPts, log_qso.Dxcc, log_qso.IsDup)
             }
             this.updateScore()
         }
@@ -171,7 +189,9 @@ export class Log {
         const call = qso.call
         let qso_index = -1
         for (let i = this.data.length - 1; i >= 0; i--) {
-            if (this.data[i].Call === call && this.data[i].Check !== Log.Check.OK) {
+            if (this.data[i].Call === call &&
+                this.data[i].Check !== Log.Check.OK &&
+                this.data[i].Check !== Log.Check.DUP) {
                 qso_index = i
                 break
             }
@@ -205,6 +225,37 @@ export class Log {
     }
 
     updateScore() {
+        const pts_row = document.querySelector('#row_pts')
+        const multi_row = document.querySelector('#row_mult')
+        const zones_row = document.querySelector('#row_zones')
+        const countries_row = document.querySelector('#row_countries')
+        const score_row = document.querySelector('#row_score')
+
+        if (this.contestId === 'cqww' && this.cqwwScorer) {
+            const s = this.cqwwScorer.getSummary()
+            multi_row.classList.add('hidden')
+            zones_row.classList.remove('hidden')
+            countries_row.classList.remove('hidden')
+
+            pts_row.querySelector('td:nth-child(1)').innerText = 'Pts'
+            pts_row.querySelector('td:nth-child(2)').innerText = s.rawPts
+            pts_row.querySelector('td:nth-child(3)').innerText = s.confPts
+
+            zones_row.querySelector('td:nth-child(2)').innerText = s.rawZones
+            zones_row.querySelector('td:nth-child(3)').innerText = s.confZones
+
+            countries_row.querySelector('td:nth-child(2)').innerText = s.rawCountries
+            countries_row.querySelector('td:nth-child(3)').innerText = s.confCountries
+
+            score_row.querySelector('td:nth-child(2)').innerText = s.rawScore
+            score_row.querySelector('td:nth-child(3)').innerText = s.confScore
+            return
+        }
+
+        multi_row.classList.remove('hidden')
+        zones_row.classList.add('hidden')
+        countries_row.classList.add('hidden')
+
         let pts = this.Calls.size
         let multi = this.Prefix.size
         let score = pts * multi
@@ -212,8 +263,6 @@ export class Log {
         let conf_pts = this.ConfCalls.size
         let conf_multi = this.ConfPrefix.size
         let conf_score = conf_pts * conf_multi
-        // Points 
-        let pts_row = document.querySelector('.table_result tr:nth-child(2)')
 
         if (this.runmode === RunMode.Hst) {
             pts_row.querySelector('td:nth-child(1)').innerText = ''
@@ -224,8 +273,7 @@ export class Log {
             pts_row.querySelector('td:nth-child(2)').innerText = pts
             pts_row.querySelector('td:nth-child(3)').innerText = conf_pts
         }
-        // Multi
-        let multi_row = document.querySelector('.table_result tr:nth-child(3)')
+
         if (this.runmode === RunMode.Hst) {
             multi_row.querySelector('td:nth-child(1)').innerText = ''
             multi_row.querySelector('td:nth-child(2)').innerText = ''
@@ -236,8 +284,6 @@ export class Log {
             multi_row.querySelector('td:nth-child(3)').innerText = conf_multi
         }
 
-        // Score
-        let score_row = document.querySelector('.table_result tr:nth-child(4)')
         if (this.runmode === RunMode.Hst) {
             score_row.querySelector('td:nth-child(2)').innerText = this.HstRawScore
             score_row.querySelector('td:nth-child(3)').innerText = this.HstVerifiedScore

@@ -88,6 +88,10 @@ export class View {
               dom.innerText = 'H S T'
               dom.classList.add('red');
               break
+            case 'cqww':
+              dom.innerText = 'CQ WW DX'
+              dom.classList.add('red');
+              break
             default:
               dom.innerText = 'COMPETITION'  
               dom.classList.add('red');
@@ -531,7 +535,9 @@ export class View {
         this.stopTX()
         this.pileupStations = 0
 
-        this.log.wipe()
+        const startConf = this._config._config
+        const myZone = startConf.contest && startConf.contest[startConf.contest_id] && startConf.contest[startConf.contest_id].exchange1
+        this.log.wipe(startConf.contest_id, startConf.my_call, myZone)
         new Transcript().clear()
         this.toggleRunButton()
         this._update_info()

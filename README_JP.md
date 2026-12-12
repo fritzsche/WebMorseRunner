@@ -26,6 +26,7 @@
     * Single Call (シングルコール)
     * Pileup (パイルアップ)
     * WPX Contest (WPX コンテスト)
+    * CQ WW DX (CW)
     * DARC CW Ausbildungscontest (CWA)
     * A1CLUB AWT
     * CWOps CWT
@@ -127,6 +128,7 @@ Web Morse Runner は以下のコンテストモードをサポートしていま
 * **Single Call**: 常に 1 局があなたを呼び出します。パイルアップは無く、CQ を呼ぶ必要はありません。
 * **Pileup**: このモードでは、局が応答する前にまず CQ を呼ぶ必要があります。*Activity* パラメータが、平均で何局が応答するかを決定します。呼び出し中の局の数はランニングクロックの上に表示されます。
 * **WPX Contest**: Pileup モードと同様ですが、パイルアップの局数は表示されません。バンドコンディション (QRM/QSB など) の使用は強制されません。
+* **CQ WW DX**: シングルバンド CQ World Wide DX コンテスト (CW)。交換情報は RST (`599` / `5NN`) と CQ ゾーン (`01`–`40`) です。**My Zone** フィールドに自局のゾーンを設定できます (コールサインから自動入力され、米国・カナダ・ロシアなど複数ゾーンにまたがる国でも変更可能)。内蔵のプリフィックス→DXCC/大陸/ゾーン解決により標準の `calls.txt` でそのまま動作し、1 桁・2 桁どちらの入力 (`5` / `05`) も受け付けます。公式シングルバンド規約で採点されます: 自国 0 点 (ゾーン/カントリーマルチは加算)、同一大陸他国 1 点 (北米内の他国間は 2 点)、他大陸 3 点、総スコア `ポイント × (ゾーン数 + カントリー数)`。
 * **HST** (HST = High Speed Traffic): 局が次々と素早く呼び出します。*Activity* パラメータで現れる局の数を制御します。各 QSO は ESM でログします。
 * **DARC CWA** (EXPERIMENTAL): 交換情報は DOK です。局に必要な DOK 情報を含む [DL-All_DOK.txt](https://raw.githubusercontent.com/fritzsche/WebMorseRunner/refs/heads/main/Example_Calls/DL-All_DOK.txt) ファイルを [アップロード](#upload-calls) する必要があります。現時点ではポイントは DOK ではなくプリフィックスで計算されますが、今後更新される可能性があります。
 * **AWT** (EXPERIMENTAL): 交換情報は名前です。名前を含むサンプルコール [AWT.txt](https://raw.githubusercontent.com/fritzsche/WebMorseRunner/refs/heads/main/Example_Calls/AWT.txt) を [アップロード](#upload-calls) する必要があります。ポイントの計算は依然としてプリフィックスに基づいています。これは今後追加される可能性があります。

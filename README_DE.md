@@ -26,6 +26,7 @@ Dieses Projekt ist neu und unabhängig vom Alex-Projekt. Der originale Morse Run
     * Single Call
     * Pileup
     * WPX Contest
+    * CQ WW DX (CW)
     * DARC CW Ausbildungscontest (CWA)
     * A1CLUB AWT
     * CWOps CWT
@@ -127,6 +128,7 @@ Web Morse Runner unterstützt die folgenden Contest-Modi:
 * **Single Call**: Es ruft immer eine Station dich an. Kein Pileup und du musst kein CQ rufen.
 * **Pileup**: In dieser Station musst du zuerst CQ rufen, bevor Stationen antworten. Der Parameter *Activity* bestimmt, wie viele Stationen im Durchschnitt antworten. Die Anzahl der Stationen, die dich rufen, wird über der laufenden Uhr angezeigt.
 * **WPX Contest**: Ähnlich wie der Pileup-Modus, aber die Anzahl der Stationen im Pileup wird nicht angezeigt. Die Verwendung von Bandbedingungen (QRM/QSB usw.) ist nicht erzwungen.
+* **CQ WW DX**: Single-Band CQ World Wide DX Contest (CW). Austausch ist RST (`599` / `5NN`) und CQ-Zone (`01`–`40`). Trage deine eigene Zone im Feld **My Zone** ein (wird automatisch aus deinem Rufzeichen vorbelegt und ist für Länder mit mehreren Zonen wie USA, Kanada oder Russland anpassbar). Funktioniert direkt mit der mitgelieferten `calls.txt` über die eingebaute Präfix-zu-DXCC/Kontinent/Zone-Auflösung; sowohl 1- als auch 2-stellige Zonen (z.B. `5` und `05`) werden akzeptiert. Es gilt die offizielle Single-Band-Wertung: 0 Punkte im eigenen Land (zählt weiterhin für Zone- und Länder-Multiplikatoren), 1 Punkt im selben Kontinent (2 Punkte zwischen verschiedenen Ländern in Nordamerika), 3 Punkte zu anderen Kontinenten; Gesamtpunktzahl `Punkte × (Zonen + Länder)`.
 * **HST** (HST = High Speed Traffic): Stationen rufen sich schnell hintereinander. Der Parameter *Activity* bestimmt, wie viele Stationen erscheinen. Du protokollierst jedes QSO mit ESM.
 * **DARC CWA** (EXPERIMENTELL): Austausch ist DOK. Du musst [DL-All_DOK.txt](https://raw.githubusercontent.com/fritzsche/WebMorseRunner/refs/heads/main/Example_Calls/DL-All_DOK.txt) [hochladen](#rufzeichen-hochladen), das die notwendigen DOK-Informationen für Stationen enthält. Beachte, dass die Punkte immer noch nach Präfix berechnet werden, nicht nach DOK. Dies könnte später aktualisiert werden.
 * **AWT** (EXPERIMENTELL): Austausch ist der Name. Du musst [AWT.txt](https://raw.githubusercontent.com/fritzsche/WebMorseRunner/refs/heads/main/Example_Calls/AWT.txt) [hochladen](#rufzeichen-hochladen), das Beispielrufe mit Namen enthält. Die Punkteberechnung basiert weiterhin auf dem Präfix. Dies könnte später hinzugefügt werden.
