@@ -85,9 +85,9 @@ export class Log {
         this.HstVerifiedScore = 0
     }
 
-    wipe() {
+    wipe(contest_id) {
 
-        this.runmode = ContestDefinition.getRunMode(this._config.contest_id)
+        this.runmode = ContestDefinition.getRunMode(contest_id)
 
 
 
