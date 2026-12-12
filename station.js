@@ -75,13 +75,12 @@ export class Station {
         this.done = false
         this.custom_messages = {}
         this.Messages = { ...Station.Messages, ...this.custom_messages }
-        this.exchange1 = ''
-        this.exchange_msg = ''
         this.All_DxData = []
-
+        
         this.TX = false
         this.exchange1 = ''
         this.exchange2 = ''
+        this.exchange_msg = ''
 
     }
 
@@ -96,7 +95,7 @@ export class Station {
         this.getExchange()
         if (!this._Envelope) this._Msg = new Array()
         if (AMsg === StationMessage.None) {
-            this._State = State.Listening
+            this.State = Station.State.Listening
             return
         }
         this._Msg.push(AMsg)
